@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Services.Implementations;
+using VeterinerKlinikSistemi.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +29,12 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
+
+// Ortak Servis Katmanı (Dependency Injection)
+builder.Services.AddScoped<IKlinikService, KlinikService>();
+builder.Services.AddScoped<IVeterinerService, VeterinerService>();
+builder.Services.AddScoped<IHayvanVeAsiService, HayvanVeAsiService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
