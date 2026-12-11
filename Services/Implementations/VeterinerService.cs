@@ -69,6 +69,22 @@ public class VeterinerService : IVeterinerService
         return ServiceResult<VeterinerDto>.Success(MapToVeterinerDto(veteriner));
     }
 
+    public async Task<ServiceResult<VeterinerDto>> VeterinerGetirByUserIdAsync(string applicationUserId)
+    {
+        var veteriner = await _context.Veterinerler
+            .AsNoTracking()
+            .Include(v => v.Klinik)
+            .Include(v => v.Hizmetler)
+            .FirstOrDefaultAsync(v => v.ApplicationUserId == applicationUserId);
+
+        if (veteriner == null)
+        {
+            return ServiceResult<VeterinerDto>.Fail("Kullanıcıya bağlı veteriner profili bulunamadı.", "VETERINER_BULUNAMADI");
+        }
+
+        return ServiceResult<VeterinerDto>.Success(MapToVeterinerDto(veteriner));
+    }
+
     public async Task<ServiceResult<VeterinerDto>> VeterinerEkleAsync(VeterinerDto dto)
     {
         bool kullaniciVarMi = await _context.Users.AnyAsync(u => u.Id == dto.ApplicationUserId);
@@ -279,12 +295,19 @@ public class VeterinerService : IVeterinerService
         return ServiceResult<VeterinerMusaitlikDto>.Success(dto, "Müsaitlik kaydı eklendi.");
     }
 
-    public async Task<ServiceResult<bool>> MusaitlikSilAsync(int musaitlikId)
+    public async Task<ServiceResult<bool>> MusaitlikSilAsync(int musaitlikId, int? beklenenVeterinerId = null)
     {
         var musaitlik = await _context.VeterinerMusaitlikler.FindAsync(musaitlikId);
         if (musaitlik == null)
         {
             return ServiceResult<bool>.Fail("Silinecek müsaitlik kaydı bulunamadı.", "MUSAITLIK_BULUNAMADI");
+        }
+
+        if (beklenenVeterinerId.HasValue && musaitlik.VeterinerId != beklenenVeterinerId.Value)
+        {
+            return ServiceResult<bool>.Fail(
+                "Başka bir veterinere ait müsaitlik kaydını silme yetkiniz bulunmamaktadır.",
+                "YETKISIZ_ERISIM");
         }
 
         _context.VeterinerMusaitlikler.Remove(musaitlik);

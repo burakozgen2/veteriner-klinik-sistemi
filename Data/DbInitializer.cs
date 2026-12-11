@@ -100,5 +100,80 @@ public static class DbInitializer
             context.Hizmetler.AddRange(temelHizmetler);
             await context.SaveChangesAsync();
         }
+
+        // 4. Örnek Veteriner hesabı, hizmet eşleşmeleri ve hafta içi müsaitlik saatleri
+        if (!await context.Veterinerler.AnyAsync())
+        {
+            var klinik = await context.Klinikler.OrderBy(k => k.Id).FirstOrDefaultAsync();
+            if (klinik != null)
+            {
+                const string vetEmail = "veteriner@sakarya.edu.tr";
+                const string vetSifre = "sau";
+
+                var vetUser = await userManager.FindByEmailAsync(vetEmail);
+                if (vetUser == null)
+                {
+                    vetUser = new ApplicationUser
+                    {
+                        UserName = vetEmail,
+                        Email = vetEmail,
+                        EmailConfirmed = true,
+                        Ad = "Ayşe",
+                        Soyad = "Demir",
+                        Telefon = "0500 111 22 33"
+                    };
+
+                    var vetCreateResult = await userManager.CreateAsync(vetUser, vetSifre);
+                    if (!vetCreateResult.Succeeded)
+                    {
+                        var errors = string.Join(", ", vetCreateResult.Errors.Select(e => e.Description));
+                        throw new InvalidOperationException($"Varsayılan Veteriner kullanıcısı oluşturulamadı: {errors}");
+                    }
+                }
+
+                if (!await userManager.IsInRoleAsync(vetUser, "Veteriner"))
+                {
+                    await userManager.AddToRoleAsync(vetUser, "Veteriner");
+                }
+
+                var ilkIkiHizmet = await context.Hizmetler
+                    .Where(h => h.KlinikId == klinik.Id)
+                    .OrderBy(h => h.Id)
+                    .Take(2)
+                    .ToListAsync();
+
+                var ornekVeteriner = new Veteriner
+                {
+                    ApplicationUserId = vetUser.Id,
+                    KlinikId = klinik.Id,
+                    AdSoyad = "Dr. Ayşe Demir",
+                    UzmanlikAlani = "Küçük Hayvan & İç Hastalıkları",
+                    Hizmetler = ilkIkiHizmet
+                };
+
+                context.Veterinerler.Add(ornekVeteriner);
+                await context.SaveChangesAsync();
+
+                DayOfWeek[] haftaIciGunler =
+                [
+                    DayOfWeek.Monday,
+                    DayOfWeek.Tuesday,
+                    DayOfWeek.Wednesday,
+                    DayOfWeek.Thursday,
+                    DayOfWeek.Friday
+                ];
+
+                var musaitlikler = haftaIciGunler.Select(gun => new VeterinerMusaitlik
+                {
+                    VeterinerId = ornekVeteriner.Id,
+                    Gun = gun,
+                    BaslangicSaati = new TimeSpan(9, 0, 0),
+                    BitisSaati = new TimeSpan(17, 0, 0)
+                }).ToList();
+
+                context.VeterinerMusaitlikler.AddRange(musaitlikler);
+                await context.SaveChangesAsync();
+            }
+        }
     }
 }
