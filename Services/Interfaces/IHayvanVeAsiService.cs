@@ -11,6 +11,7 @@ public interface IHayvanVeAsiService
     Task<ServiceResult<bool>> HayvanSilAsync(int hayvanId, string userId, IEnumerable<string> roller);
 
     Task<ServiceResult<List<AsiKaydiDto>>> AsiKayitlariniGetirAsync(int evcilHayvanId, string userId, IEnumerable<string> roller);
+    Task<ServiceResult<AsiKaydiDto>> AsiKaydiGetirByIdAsync(int asiKaydiId, string userId, IEnumerable<string> roller);
     Task<ServiceResult<AsiKaydiDto>> AsiKaydiEkleAsync(AsiKaydiDto dto, string userId, IEnumerable<string> roller);
     Task<ServiceResult<AsiKaydiDto>> AsiKaydiGuncelleAsync(AsiKaydiDto dto, string userId, IEnumerable<string> roller);
     Task<ServiceResult<bool>> AsiKaydiSilAsync(int asiKaydiId, string userId, IEnumerable<string> roller);

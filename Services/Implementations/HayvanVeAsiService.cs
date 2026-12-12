@@ -176,6 +176,28 @@ public class HayvanVeAsiService : IHayvanVeAsiService
         return ServiceResult<bool>.Success(true, "Evcil hayvan kaydı silindi.");
     }
 
+    public async Task<ServiceResult<AsiKaydiDto>> AsiKaydiGetirByIdAsync(int asiKaydiId, string userId, IEnumerable<string> roller)
+    {
+        var asi = await _context.AsiKayitlari
+            .AsNoTracking()
+            .Include(a => a.EvcilHayvan)
+            .FirstOrDefaultAsync(a => a.Id == asiKaydiId);
+
+        if (asi == null)
+        {
+            return ServiceResult<AsiKaydiDto>.Fail("Aşı kaydı bulunamadı.", "ASI_BULUNAMADI");
+        }
+
+        if (!ErisimYetkisiVarMi(asi.EvcilHayvan.SahipId, userId, roller))
+        {
+            return ServiceResult<AsiKaydiDto>.Fail(
+                "Bu aşı kaydını görüntüleme yetkiniz bulunmamaktadır.",
+                "YETKISIZ_ERISIM");
+        }
+
+        return ServiceResult<AsiKaydiDto>.Success(MapToAsiDto(asi, asi.EvcilHayvan.Ad));
+    }
+
     public async Task<ServiceResult<List<AsiKaydiDto>>> AsiKayitlariniGetirAsync(int evcilHayvanId, string userId, IEnumerable<string> roller)
     {
         var hayvan = await _context.EvcilHayvanlar

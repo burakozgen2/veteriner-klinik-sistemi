@@ -175,5 +175,74 @@ public static class DbInitializer
                 await context.SaveChangesAsync();
             }
         }
+
+        // 5. Örnek Üye hesabı, evcil hayvanı ("Pamuk") ve geçmiş + yaklaşan aşı kayıtları
+        if (!await context.EvcilHayvanlar.AnyAsync())
+        {
+            const string uyeEmail = "uye@sakarya.edu.tr";
+            const string uyeSifre = "sau";
+
+            var uyeUser = await userManager.FindByEmailAsync(uyeEmail);
+            if (uyeUser == null)
+            {
+                uyeUser = new ApplicationUser
+                {
+                    UserName = uyeEmail,
+                    Email = uyeEmail,
+                    EmailConfirmed = true,
+                    Ad = "Zeynep",
+                    Soyad = "Kaya",
+                    Telefon = "0500 222 33 44"
+                };
+
+                var uyeCreateResult = await userManager.CreateAsync(uyeUser, uyeSifre);
+                if (!uyeCreateResult.Succeeded)
+                {
+                    var errors = string.Join(", ", uyeCreateResult.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"Varsayılan Üye kullanıcısı oluşturulamadı: {errors}");
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(uyeUser, "Uye"))
+            {
+                await userManager.AddToRoleAsync(uyeUser, "Uye");
+            }
+
+            var ornekHayvan = new EvcilHayvan
+            {
+                SahipId = uyeUser.Id,
+                Ad = "Pamuk",
+                Tur = "Kedi",
+                Irk = "Tekir",
+                DogumTarihi = DateTime.Today.AddYears(-2),
+                Kilo = 4.2
+            };
+
+            context.EvcilHayvanlar.Add(ornekHayvan);
+            await context.SaveChangesAsync();
+
+            var ornekAsilar = new List<AsiKaydi>
+            {
+                new()
+                {
+                    EvcilHayvanId = ornekHayvan.Id,
+                    AsiAdi = "Kuduz Aşısı",
+                    YapildigiTarih = DateTime.Today.AddMonths(-6),
+                    SonrakiDozTarihi = DateTime.Today.AddMonths(6),
+                    Notlar = "İlk yıllık kuduz aşısı sorunsuz uygulandı."
+                },
+                new()
+                {
+                    EvcilHayvanId = ornekHayvan.Id,
+                    AsiAdi = "Karma Aşı (FVRCP)",
+                    YapildigiTarih = DateTime.Today.AddMonths(-11),
+                    SonrakiDozTarihi = DateTime.Today.AddDays(10),
+                    Notlar = "Hatırlatma dozu yaklaşıyor."
+                }
+            };
+
+            context.AsiKayitlari.AddRange(ornekAsilar);
+            await context.SaveChangesAsync();
+        }
     }
 }
