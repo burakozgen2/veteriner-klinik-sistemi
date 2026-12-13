@@ -1,0 +1,66 @@
+@using VeterinerKlinikSistemi.Models.Enums
+@model RandevuDetayDto
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var (rozetSinifi, durumMetni) = Model.Durum switch
+    {
+        RandevuDurumu.Bekliyor => ("bg-warning text-dark", "Bekliyor"),
+        RandevuDurumu.Onaylandi => ("bg-primary", "Onaylandı"),
+        RandevuDurumu.Reddedildi => ("bg-danger", "Reddedildi"),
+        RandevuDurumu.Tamamlandi => ("bg-success", "Tamamlandı"),
+        _ => ("bg-secondary", Model.Durum.ToString())
+    };
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="mb-0 fw-bold">Randevu #@Model.Id</h5>
+                    <span class="badge @rozetSinifi">@durumMetni</span>
+                </div>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Randevulara Dön</a>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded h-100">
+                            <h6 class="fw-bold text-primary mb-2">Hasta ve Sahip Bilgisi</h6>
+                            <div class="small"><strong>Evcil Hayvan:</strong> @Model.EvcilHayvanAdi (@Model.EvcilHayvanTur)</div>
+                            <div class="small"><strong>Sahip:</strong> @Model.SahipAdSoyad</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded h-100">
+                            <h6 class="fw-bold text-primary mb-2">Hizmet ve Hekim Bilgisi</h6>
+                            <div class="small"><strong>Veteriner:</strong> @Model.VeterinerAdSoyad</div>
+                            <div class="small"><strong>Hizmet:</strong> @Model.HizmetAdi (@Model.SureDakika dk)</div>
+                            <div class="small"><strong>Ücret:</strong> <span class="text-success fw-semibold">@Model.Ucret.ToString("N2") ₺</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 border rounded mb-4">
+                    <h6 class="fw-bold mb-1">Randevu Zamanı</h6>
+                    <p class="mb-0">
+                        @Model.BaslangicZamani.ToString("dd.MM.yyyy") •
+                        <strong>@Model.BaslangicZamani.ToString("HH:mm") - @Model.BitisZamani.ToString("HH:mm")</strong>
+                    </p>
+                </div>
+
+                <div class="p-3 border rounded bg-light">
+                    <h6 class="fw-bold mb-2">Muayene / İşlem Notu</h6>
+                    @if (string.IsNullOrWhiteSpace(Model.MuayeneNotu))
+                    {
+                        <p class="text-muted mb-0 small">Henüz muayene notu girilmemiş.</p>
+                    }
+                    else
+                    {
+                        <p class="mb-0" style="white-space: pre-line;">@Model.MuayeneNotu</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

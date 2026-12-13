@@ -196,6 +196,37 @@ public class RandevuService : IRandevuService
             "Randevu reddedildi.");
     }
 
+    public async Task<ServiceResult<RandevuDetayDto>> RandevuIptalEtAsync(int randevuId, string userId, IEnumerable<string> roller)
+    {
+        var randevu = await RandevuYukleAsync(randevuId);
+        if (randevu == null)
+        {
+            return ServiceResult<RandevuDetayDto>.Fail("Randevu bulunamadı.", "RANDEVU_BULUNAMADI");
+        }
+
+        if (!AdminMi(roller) && randevu.EvcilHayvan.SahipId != userId)
+        {
+            return ServiceResult<RandevuDetayDto>.Fail(
+                "Bu randevuyu iptal etme yetkiniz bulunmamaktadır.",
+                "YETKISIZ_ERISIM");
+        }
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return ServiceResult<RandevuDetayDto>.Fail(
+                "Yalnızca 'Bekliyor' durumundaki randevular iptal edilebilir.",
+                "GECERSIZ_DURUM_GECISI");
+        }
+
+        randevu.Durum = RandevuDurumu.Reddedildi;
+        randevu.MuayeneNotu = "Üye tarafından iptal edildi.";
+        await _context.SaveChangesAsync();
+
+        return ServiceResult<RandevuDetayDto>.Success(
+            MapToRandevuDetayDto(randevu, randevu.EvcilHayvan, randevu.Veteriner, randevu.Hizmet),
+            "Randevunuz iptal edildi.");
+    }
+
     public async Task<ServiceResult<RandevuDetayDto>> RandevuTamamlaAsync(int randevuId, string? muayeneNotu, string userId, IEnumerable<string> roller)
     {
         var randevu = await RandevuYukleAsync(randevuId);

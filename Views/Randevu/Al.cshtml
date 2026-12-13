@@ -1,0 +1,178 @@
+@model RandevuAlViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">Yeni Randevu Al</h5>
+                <a asp-action="Index" class="btn btn-sm btn-outline-light">Randevularım</a>
+            </div>
+            <div class="card-body p-4">
+                @if (Model.Hayvanlar.Count == 0)
+                {
+                    <div class="alert alert-warning mb-0">
+                        Randevu alabilmek için önce bir evcil hayvan eklemelisiniz.
+                        <a asp-controller="EvcilHayvan" asp-action="Ekle" class="alert-link">Buradan evcil hayvan ekleyin.</a>
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="Al" method="post" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="EvcilHayvanId" class="form-label fw-medium"></label>
+                                <select asp-for="EvcilHayvanId" class="form-select">
+                                    <option value="">Evcil hayvan seçiniz...</option>
+                                    @foreach (var h in Model.Hayvanlar)
+                                    {
+                                        <option value="@h.Id">@h.Ad (@h.Tur)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="HizmetId" class="form-label fw-medium"></label>
+                                <select asp-for="HizmetId" id="HizmetId" class="form-select">
+                                    <option value="">Hizmet seçiniz...</option>
+                                    @foreach (var hz in Model.Hizmetler)
+                                    {
+                                        <option value="@hz.Id">@hz.Ad (@hz.SureDakika dk - @hz.Ucret.ToString("N2") ₺)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="VeterinerId" class="form-label fw-medium"></label>
+                                <select asp-for="VeterinerId" id="VeterinerId" class="form-select">
+                                    <option value="">Veteriner seçiniz...</option>
+                                    @foreach (var v in Model.Veterinerler)
+                                    {
+                                        <option value="@v.Id">@v.AdSoyad (@v.UzmanlikAlani)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SecilenTarih" class="form-label fw-medium"></label>
+                                <input asp-for="SecilenTarih" id="SecilenTarih" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                                <span asp-validation-for="SecilenTarih" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SecilenSaat" class="form-label fw-medium">Uygun Saat Dilimleri</label>
+                            <input asp-for="SecilenSaat" id="SecilenSaat" type="hidden" />
+                            <div id="saatlerAlani" class="border rounded p-3 bg-light">
+                                <span class="text-muted small">Uygun saatleri görmek için hizmet, veteriner ve tarih seçiniz.</span>
+                            </div>
+                            <span asp-validation-for="SecilenSaat" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Notlar" class="form-label fw-medium"></label>
+                            <textarea asp-for="Notlar" class="form-control" rows="2" placeholder="Varsa şikayet veya ön bilgi yazabilirsiniz..."></textarea>
+                            <span asp-validation-for="Notlar" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                            <button type="submit" class="btn btn-primary">Randevu Talebi Oluştur</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const hizmetSelect = document.getElementById("HizmetId");
+            const vetSelect = document.getElementById("VeterinerId");
+            const tarihInput = document.getElementById("SecilenTarih");
+            const saatInput = document.getElementById("SecilenSaat");
+            const saatlerAlani = document.getElementById("saatlerAlani");
+
+            if (!hizmetSelect || !vetSelect || !tarihInput || !saatInput || !saatlerAlani) return;
+
+            async function uygunSaatleriYukle() {
+                const hizmetId = hizmetSelect.value;
+                const vetId = vetSelect.value;
+                const tarih = tarihInput.value;
+
+                saatInput.value = "";
+
+                if (!hizmetId || !vetId || !tarih) {
+                    saatlerAlani.innerHTML = '<span class="text-muted small">Uygun saatleri görmek için hizmet, veteriner ve tarih seçiniz.</span>';
+                    return;
+                }
+
+                saatlerAlani.innerHTML = '<span class="text-muted small">Uygun saatler yükleniyor...</span>';
+
+                try {
+                    const url = `/Randevu/GetUygunSaatler?hizmetId=${encodeURIComponent(hizmetId)}&tarih=${encodeURIComponent(tarih)}&veterinerId=${encodeURIComponent(vetId)}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (!data.basarili) {
+                        saatlerAlani.innerHTML = `<div class="text-danger small">${data.mesaj || "Saatler getirilemedi."}</div>`;
+                        return;
+                    }
+
+                    if (!data.saatler || data.saatler.length === 0) {
+                        saatlerAlani.innerHTML = '<div class="text-warning-emphasis small">Seçilen kriterler için boş saat dilimi bulunamadı.</div>';
+                        return;
+                    }
+
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "d-flex flex-wrap gap-2";
+
+                    data.saatler.forEach(slot => {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "btn btn-sm btn-outline-primary slot-btn";
+                        btn.textContent = `${slot.baslangic} - ${slot.bitis}`;
+                        btn.dataset.deger = slot.deger;
+
+                        btn.addEventListener("click", function () {
+                            wrapper.querySelectorAll(".slot-btn").forEach(b => {
+                                b.classList.remove("btn-primary");
+                                b.classList.add("btn-outline-primary");
+                            });
+                            btn.classList.remove("btn-outline-primary");
+                            btn.classList.add("btn-primary");
+                            saatInput.value = slot.deger;
+                        });
+
+                        wrapper.appendChild(btn);
+                    });
+
+                    saatlerAlani.innerHTML = "";
+                    saatlerAlani.appendChild(wrapper);
+                } catch {
+                    saatlerAlani.innerHTML = '<div class="text-danger small">Uygun saatler yüklenirken bir bağlantı hatası oluştu.</div>';
+                }
+            }
+
+            hizmetSelect.addEventListener("change", uygunSaatleriYukle);
+            vetSelect.addEventListener("change", uygunSaatleriYukle);
+            tarihInput.addEventListener("change", uygunSaatleriYukle);
+
+            if (hizmetSelect.value && vetSelect.value && tarihInput.value) {
+                uygunSaatleriYukle();
+            }
+        })();
+    </script>
+}

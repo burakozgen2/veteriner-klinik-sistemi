@@ -159,8 +159,7 @@ public class AccountController : Controller
 
         if (roles.Contains("Veteriner"))
         {
-            // İlerleyen fazda Randevu/Index eklendiğinde doğrudan veteriner randevularına yönlendirilebilir
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "Randevu");
         }
 
         return RedirectToAction("Index", "Home");
