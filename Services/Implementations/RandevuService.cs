@@ -363,7 +363,7 @@ public class RandevuService : IRandevuService
         }
         else
         {
-            query = query.Where(r => r.Durum != RandevuDurumu.Reddedildi);
+            query = query.Where(r => r.Durum == RandevuDurumu.Tamamlandi || r.Durum == RandevuDurumu.Onaylandi);
         }
 
         if (baslangicTarihi.HasValue)

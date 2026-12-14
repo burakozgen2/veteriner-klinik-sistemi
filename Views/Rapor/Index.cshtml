@@ -1,0 +1,190 @@
+@{
+    ViewData["Title"] = "Hizmet ve Ciro Raporları";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hizmet ve Ciro Raporları</h1>
+        <p class="text-muted mb-0">
+            Onaylanan ve tamamlanan randevular üzerinden hizmet bazlı ciro ve yoğunluk istatistikleri
+            (<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">REST API: /api/raporlar/hizmet-ciro</span>).
+        </p>
+    </div>
+</div>
+
+<!-- Tarih Filtresi -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form id="filtreFormu" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="baslangic" class="form-label fw-medium">Başlangıç Tarihi</label>
+                <input type="date" id="baslangic" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label for="bitis" class="form-label fw-medium">Bitiş Tarihi</label>
+                <input type="date" id="bitis" class="form-control" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filtrele</button>
+                <button type="button" id="temizleBtn" class="btn btn-outline-secondary">Temizle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="hataKutusu" class="alert alert-danger d-none" role="alert"></div>
+
+<!-- Özet Kartlar -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">Toplam Ciro</div>
+                <div id="toplamCiro" class="h2 fw-bold text-success mb-0">0,00 ₺</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">Toplam Randevu Sayısı</div>
+                <div id="toplamRandevu" class="h2 fw-bold text-primary mb-0">0</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-info border-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">Aktif Hizmet Çeşidi</div>
+                <div id="hizmetCesidi" class="h2 fw-bold text-info-emphasis mb-0">0</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rapor Tablosu -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold">Hizmet Bazlı Dağılım</h5>
+        <span id="yukleniyorBadge" class="badge bg-secondary d-none">Yükleniyor...</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th class="text-center">Randevu Sayısı</th>
+                        <th class="text-end">Toplam Ciro</th>
+                        <th class="text-end">Ciro Payı</th>
+                    </tr>
+                </thead>
+                <tbody id="raporTabloGovde">
+                    <tr>
+                        <td colspan="4" class="text-center text-muted p-4">Rapor verileri yükleniyor...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById("filtreFormu");
+            const baslangicInput = document.getElementById("baslangic");
+            const bitisInput = document.getElementById("bitis");
+            const temizleBtn = document.getElementById("temizleBtn");
+            const hataKutusu = document.getElementById("hataKutusu");
+            const yukleniyorBadge = document.getElementById("yukleniyorBadge");
+
+            const toplamCiroEl = document.getElementById("toplamCiro");
+            const toplamRandevuEl = document.getElementById("toplamRandevu");
+            const hizmetCesidiEl = document.getElementById("hizmetCesidi");
+            const tabloGovde = document.getElementById("raporTabloGovde");
+
+            const paraFormat = new Intl.NumberFormat("tr-TR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            async function raporuGetir() {
+                hataKutusu.classList.add("d-none");
+                yukleniyorBadge.classList.remove("d-none");
+
+                const params = new URLSearchParams();
+                if (baslangicInput.value) params.append("baslangic", baslangicInput.value);
+                if (bitisInput.value) params.append("bitis", bitisInput.value);
+
+                const sorgu = params.toString();
+                const url = `/api/raporlar/hizmet-ciro${sorgu ? `?${sorgu}` : ""}`;
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { "Accept": "application/json" }
+                    });
+
+                    if (!response.ok) {
+                        const err = await response.json().catch(() => ({}));
+                        throw new Error(err.mesaj || `API hatası: HTTP ${response.status}`);
+                    }
+
+                    const veriler = await response.json();
+                    tabloyuGuncelle(veriler);
+                } catch (err) {
+                    hataKutusu.textContent = err.message || "Rapor verileri alınırken bir hata oluştu.";
+                    hataKutusu.classList.remove("d-none");
+                    tabloGovde.innerHTML = '<tr><td colspan="4" class="text-center text-muted p-4">Veri yüklenemedi.</td></tr>';
+                } finally {
+                    yukleniyorBadge.classList.add("d-none");
+                }
+            }
+
+            function tabloyuGuncelle(veriler) {
+                const toplamCiro = veriler.reduce((acc, item) => acc + Number(item.toplamCiro || 0), 0);
+                const toplamRandevu = veriler.reduce((acc, item) => acc + Number(item.randevuSayisi || 0), 0);
+
+                toplamCiroEl.textContent = `${paraFormat.format(toplamCiro)} ₺`;
+                toplamRandevuEl.textContent = toplamRandevu.toString();
+                hizmetCesidiEl.textContent = veriler.length.toString();
+
+                if (veriler.length === 0) {
+                    tabloGovde.innerHTML = '<tr><td colspan="4" class="text-center text-muted p-4">Seçilen kriterlere uygun onaylı veya tamamlanmış randevu bulunamadı.</td></tr>';
+                    return;
+                }
+
+                tabloGovde.innerHTML = veriler.map(item => {
+                    const ciro = Number(item.toplamCiro || 0);
+                    const pay = toplamCiro > 0 ? ((ciro / toplamCiro) * 100).toFixed(1) : "0.0";
+                    return `
+                        <tr>
+                            <td class="fw-semibold">${escapeHtml(item.hizmetAdi)}</td>
+                            <td class="text-center"><span class="badge bg-primary-subtle text-primary border border-primary-subtle">${item.randevuSayisi}</span></td>
+                            <td class="text-end fw-semibold text-success">${paraFormat.format(ciro)} ₺</td>
+                            <td class="text-end text-muted">%${pay}</td>
+                        </tr>`;
+                }).join("");
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement("div");
+                div.textContent = str ?? "";
+                return div.innerHTML;
+            }
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+                raporuGetir();
+            });
+
+            temizleBtn.addEventListener("click", function () {
+                baslangicInput.value = "";
+                bitisInput.value = "";
+                raporuGetir();
+            });
+
+            raporuGetir();
+        })();
+    </script>
+}
