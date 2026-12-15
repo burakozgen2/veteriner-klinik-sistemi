@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.Mcp;
 using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Security;
 using VeterinerKlinikSistemi.Services.Implementations;
 using VeterinerKlinikSistemi.Services.Interfaces;
 
@@ -38,7 +41,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/mcp"))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -50,7 +53,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/mcp"))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -60,6 +63,30 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+
+// MCP API Key kimlik doğrulama şeması ve yetkilendirme politikası
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpApiKeyAuthenticationHandler>(
+        McpApiKeyAuthenticationHandler.SchemeName,
+        null);
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpAuthPolicy", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            IdentityConstants.ApplicationScheme,
+            McpApiKeyAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
+});
+
+builder.Services.AddHttpContextAccessor();
+
+// MCP Sunucu Entegrasyonu
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<VeterinerMcpTools>();
 
 // Ortak Servis Katmanı (Dependency Injection)
 builder.Services.AddScoped<IKlinikService, KlinikService>();
@@ -94,6 +121,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapMcp("/mcp").RequireAuthorization("McpAuthPolicy");
 
 app.MapControllers();
 

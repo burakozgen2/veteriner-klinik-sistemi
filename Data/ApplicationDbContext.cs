@@ -23,6 +23,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<ApplicationUser>()
+            .HasIndex(u => u.McpApiKey)
+            .IsUnique();
+
         // Decimal alanlar için hassasiyet (precision) ayarları
         builder.Entity<Hizmet>()
             .Property(h => h.Ucret)

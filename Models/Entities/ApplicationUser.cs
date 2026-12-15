@@ -21,6 +21,9 @@ public class ApplicationUser : IdentityUser
     [StringLength(250)]
     public string? Adres { get; set; }
 
+    [StringLength(100)]
+    public string? McpApiKey { get; set; }
+
     public DateTime KayitTarihi { get; set; } = DateTime.UtcNow;
 
     [NotMapped]

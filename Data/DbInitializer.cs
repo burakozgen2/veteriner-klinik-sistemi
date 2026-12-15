@@ -38,7 +38,8 @@ public static class DbInitializer
                 EmailConfirmed = true,
                 Ad = "Burak",
                 Soyad = "Özgen",
-                Telefon = "0500 000 00 00"
+                Telefon = "0500 000 00 00",
+                McpApiKey = "vet-admin-key-2026"
             };
 
             var createResult = await userManager.CreateAsync(adminUser, adminSifre);
@@ -52,6 +53,12 @@ public static class DbInitializer
         if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
         {
             await userManager.AddToRoleAsync(adminUser, "Admin");
+        }
+
+        if (string.IsNullOrEmpty(adminUser.McpApiKey))
+        {
+            adminUser.McpApiKey = "vet-admin-key-2026";
+            await userManager.UpdateAsync(adminUser);
         }
 
         // 3. Örnek Klinik ve Temel Hizmetleri ekle
@@ -120,7 +127,8 @@ public static class DbInitializer
                         EmailConfirmed = true,
                         Ad = "Ayşe",
                         Soyad = "Demir",
-                        Telefon = "0500 111 22 33"
+                        Telefon = "0500 111 22 33",
+                        McpApiKey = "vet-doktor-key-2026"
                     };
 
                     var vetCreateResult = await userManager.CreateAsync(vetUser, vetSifre);
@@ -192,7 +200,8 @@ public static class DbInitializer
                     EmailConfirmed = true,
                     Ad = "Zeynep",
                     Soyad = "Kaya",
-                    Telefon = "0500 222 33 44"
+                    Telefon = "0500 222 33 44",
+                    McpApiKey = "vet-uye-key-2026"
                 };
 
                 var uyeCreateResult = await userManager.CreateAsync(uyeUser, uyeSifre);
